@@ -7,6 +7,12 @@ finanças e carreira**, com gamificação (XP, nível, sequência de dias, miss�
 - Tecnologia: React + TypeScript + Tailwind (Vite), dados no Supabase, publicado no GitHub Pages
 - Sem configurar o Supabase, roda em **modo local** (dados só no navegador), ótimo para testar
 
+## App, lembretes e backup
+
+- **App instalável (PWA):** ícone na tela inicial, tela cheia e abertura sem internet (`public/sw.js`, `public/manifest.webmanifest`).
+- **Lembretes:** sino no topo (revisões, blocos do cronograma, metas, decisões, sequência em risco). Notificações do sistema opcionais, enquanto o app está aberto.
+- **Backup:** Perfil › Dados: baixar tudo em JSON e restaurar (substituir tudo ou só juntar o que falta).
+
 ## Rodar no computador
 
 ```bash
@@ -22,10 +28,10 @@ Para usar o Supabase localmente: copie `.env.example` para `.env.local` e preenc
 
 | Seção | Abas |
 |---|---|
-| **Hoje** | saudação, dias para o ENEM, plano do dia, nível/XP, sequência 🔥, conquistas, missões, questões, revisões, constância (12 semanas), rumo financeiro, metas |
-| **Estudos** | Disciplinas (checklist do ENEM por frequência) · Cronograma (semana em blocos, sugestão automática) · Aulas (player + Modo Foco + Pomodoro) · Foco (cronômetro e sessões) · Revisões (erros e flashcards com revisão espaçada) · Simulados · SISU (faculdades-alvo, pesos e nota de corte) |
+| **Hoje** | Painel e **Relatório semanal** (foco, constância, acerto por matéria e prioridades). Painel: saudação, dias para o ENEM, plano do dia, nível/XP, sequência 🔥, conquistas, missões, questões, revisões, constância (12 semanas), rumo financeiro, metas |
+| **Estudos** | Disciplinas (checklist do ENEM por frequência) · Cronograma (semana em blocos, sugestão automática) · Aulas (player + Modo Foco + Pomodoro) · Foco (cronômetro e sessões) · Revisões (erros e flashcards com revisão espaçada) · Simulados · Provas oficiais (ENEM 2017–2025, erros viram revisões) · SISU (faculdades-alvo, pesos e nota de corte) |
 | **Redação** | Escrever (pré-análise + correção C1–C5 da Cartilha 2026 + pedido de correção para o Claude) · Minhas redações · Temas · Guia nota 1000 |
-| **Finanças** | Resumo (lançamentos e investimentos) · Liberdade financeira (3 cenários) · Investimentos (simulador com juros e IR) · Salário e impostos 2026 · Orçamento familiar |
+| **Finanças** | Resumo (lançamentos e investimentos) · Liberdade financeira (3 cenários) · Investimentos (simulador com juros e IR) · Salário e impostos 2026 · Clínica (Simples × Lucro Presumido × pessoa física) · Orçamento familiar |
 | **Carreira** | Linha do tempo · Metas · Comparador de carreiras · Diário de decisões |
 
 ## Como o código está organizado

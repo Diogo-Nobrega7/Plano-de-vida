@@ -32,6 +32,8 @@ export interface Sessao extends Base { data: string; materia_id: string | null; 
 /** Bloco do cronograma semanal. dia: 0 = segunda … 6 = domingo; inicio: 'HH:MM'. */
 export interface Bloco extends Base { dia: number; inicio: string; minutos: number; materia_id: string | null; titulo: string | null }
 export interface Faculdade extends Base { nome: string; curso: string; nota_corte: number | null; ano_ref: number | null; pesos: Record<'lc' | 'ch' | 'cn' | 'mt' | 'redacao', number>; fonte: string | null; prioridade: number }
+/** Prova oficial do ENEM feita como treino (dia 1: LC+CH; dia 2: CN+MT). */
+export interface Prova extends Base { ano: number; dia: 1 | 2; data: string; minutos: number | null; acertos: Partial<Record<'lc' | 'ch' | 'cn' | 'mt', number>>; erradas: number[]; observacoes: string | null }
 export interface Simulado extends Base { data: string; nome: string; lc: number | null; ch: number | null; cn: number | null; mt: number | null; redacao: number | null }
 export interface Tema extends Base { tema: string; ano: number | null; origem: 'ENEM' | 'Treino' }
 export interface Redacao extends Base { data: string; tema: string; texto: string; c1: number | null; c2: number | null; c3: number | null; c4: number | null; c5: number | null; corretor: string | null; comentarios: string | null }
@@ -40,7 +42,7 @@ export interface Revisao extends Base { tipo: 'erro' | 'cartao'; materia_id: str
 export interface Tabelas {
   perfil: Perfil; lancamentos: Lancamento; investimentos: Investimento; cenarios: Cenario; metas: Meta; carreiras: Carreira
   decisoes: Decisao; materias: Materia; conteudos: Conteudo; aulas: Aula; sessoes: Sessao; simulados: Simulado
-  temas: Tema; redacoes: Redacao; revisoes: Revisao; cronograma: Bloco; faculdades: Faculdade
+  temas: Tema; redacoes: Redacao; revisoes: Revisao; cronograma: Bloco; faculdades: Faculdade; provas: Prova
 }
 export type NomeTabela = keyof Tabelas
 export type Novo<T> = Omit<T, 'id' | 'criado_em'>

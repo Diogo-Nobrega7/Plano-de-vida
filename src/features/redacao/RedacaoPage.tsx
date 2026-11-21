@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertTriangle, CheckCircle2, ChevronDown, Copy, PenLine, Plus, Save, Sparkles, Trash2 } from 'lucide-react'
-import { Badge, Button, Cabecalho, Card, CardTitulo, Input, Segmented, Select, Textarea, Vazio, cx, toast, eixo, grade, legenda, DicaGrafico } from '@/components/ui'
+import { AlertTriangle, CheckCircle2, ChevronDown, Copy, Gauge, PenLine, Plus, Save, Sparkles, Target, Trash2, Trophy } from 'lucide-react'
+import { Badge, Button, Cabecalho, Card, CardTitulo, Input, Kpi, Segmented, Select, Textarea, Vazio, cx, toast, eixo, grade, legenda, DicaGrafico } from '@/components/ui'
 import { useTabela } from '@/data/hooks'
 import { link } from '@/app/routes'
 import { hojeISO } from '@/lib/datas'
@@ -134,11 +134,12 @@ function Minhas() {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="card grid grid-cols-3 divide-x divide-line">
-        {[['Redações', redacoes.dados.length], ['Média', totais.length ? numero(totais.reduce((a, b) => a + b, 0) / totais.length) : '—'], ['Melhor', totais.length ? Math.max(...totais) : '—']].map(([r, v]) => (
-          <div key={r as string} className="p-5"><p className="text-[13px] font-medium text-muted">{r}</p><p className="titulo text-3xl num">{v}</p></div>
-        ))}
-      </section>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <Kpi rotulo="Redações" valor={redacoes.dados.length} icone={<PenLine />} sub={`${corrigidas.length} corrigidas`} />
+        <Kpi rotulo="Média" valor={totais.length ? numero(totais.reduce((a, b) => a + b, 0) / totais.length) : '—'} icone={<Gauge />} sub={totais.length > 1 ? `última: ${totais[totais.length - 1]}` : 'precisa de correções'} />
+        <Kpi rotulo="Melhor nota" valor={totais.length ? Math.max(...totais) : '—'} icone={<Trophy />} tom="ok" sub="meta realista: 900+" />
+        <Kpi rotulo="Ponto fraco" valor={corrigidas.length ? COMPETENCIAS[fraca].nome.split(' · ')[0] : '—'} icone={<Target />} tom="fire" sub={corrigidas.length ? `${COMPETENCIAS[fraca].curto} · média ${numero(medias[fraca])}` : 'corrija uma redação'} />
+      </div>
       {corrigidas.length > 0 && (
         <Card>
           <CardTitulo titulo="Evolução por competência" sub={`Ponto fraco em média: ${COMPETENCIAS[fraca].nome} (${numero(medias[fraca])})`} />

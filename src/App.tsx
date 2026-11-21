@@ -8,12 +8,15 @@ import { PerfilProvider, usePerfil } from '@/app/PerfilContext'
 import { useTema } from '@/app/useTema'
 import { AppShell } from '@/components/layout/AppShell'
 import { Marca } from '@/components/layout/Marca'
-import { Camada, Carregando, Toaster, toast } from '@/components/ui'
+import { Camada, Carregando, Falha, Toaster, toast } from '@/components/ui'
 import { LoginPage, NovaSenhaPage } from '@/features/auth/LoginPage'
 import { Onboarding } from '@/features/perfil/Onboarding'
 import { HojePage } from '@/features/hoje/HojePage'
 
 // Telas carregadas sob demanda: o primeiro acesso baixa só o necessário.
+const RelatorioPage = lazy(() => import('@/features/hoje/RelatorioPage').then((m) => ({ default: m.RelatorioPage })))
+const ProvasPage = lazy(() => import('@/features/estudos/ProvasPage').then((m) => ({ default: m.ProvasPage })))
+const ClinicaPage = lazy(() => import('@/features/financas/ClinicaPage').then((m) => ({ default: m.ClinicaPage })))
 const CronogramaPage = lazy(() => import('@/features/estudos/CronogramaPage').then((m) => ({ default: m.CronogramaPage })))
 const SisuPage = lazy(() => import('@/features/estudos/SisuPage').then((m) => ({ default: m.SisuPage })))
 const PerfilPage = lazy(() => import('@/features/perfil/PerfilPage').then((m) => ({ default: m.PerfilPage })))
@@ -35,7 +38,7 @@ const DiarioPage = lazy(() => import('@/features/carreira/DiarioPage').then((m) 
 
 /** Cada tela, por "secao/aba". Para criar uma tela nova: registre em app/routes.ts e aqui. */
 const PAGINAS: Record<string, ComponentType<{ aba: string }>> = {
-  'hoje/': HojePage, 'perfil/': PerfilPage,
+  'hoje/painel': HojePage, 'hoje/relatorio': RelatorioPage, 'estudos/provas': ProvasPage, 'financas/clinica': ClinicaPage, 'perfil/': PerfilPage,
   'estudos/disciplinas': DisciplinasPage, 'estudos/cronograma': CronogramaPage, 'estudos/sisu': SisuPage, 'estudos/aulas': AulasPage, 'estudos/foco': FocoPage,
   'estudos/revisoes': RevisoesPage, 'estudos/simulados': SimuladosPage,
   'redacao/escrever': RedacaoPage, 'redacao/minhas': RedacaoPage, 'redacao/temas': RedacaoPage, 'redacao/guia': RedacaoPage,
@@ -50,7 +53,7 @@ function Telas() {
   const Pagina = PAGINAS[`${rota.secao}/${rota.aba}`] ?? HojePage
   return (
     <AppShell rota={rota}>
-      <Suspense fallback={<Carregando />}><Pagina aba={rota.aba} /></Suspense>
+      <Falha key={`${rota.secao}/${rota.aba}`}><Suspense fallback={<Carregando />}><Pagina aba={rota.aba} /></Suspense></Falha>
       {perfil.id && !perfil.onboarding_ok && <Camada><Onboarding /></Camada>}
     </AppShell>
   )

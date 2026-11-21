@@ -1,8 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronRight, Flame, LogOut, Monitor, Moon, Search, Sun, User } from 'lucide-react'
+import { ChevronRight, Download, Flame, LogOut, Monitor, Moon, Search, Sun, User, WifiOff } from 'lucide-react'
 import { SECOES, link, type Rota } from '@/app/routes'
 import { Marca } from './Marca'
 import { Busca } from './Busca'
+import { Lembretes } from './Lembretes'
+import { useInstalar, useOnline } from '@/app/pwa'
 import { Camada, Progress, cx } from '@/components/ui'
 import { useTema, type Tema } from '@/app/useTema'
 import { usePerfil } from '@/app/PerfilContext'
@@ -17,6 +19,7 @@ function MenuConta({ acima = false, children }: { acima?: boolean; children: Rea
   const [aberto, setAberto] = useState(false)
   const { tema, setTema } = useTema()
   const { perfil } = usePerfil()
+  const { podeInstalar, instalar } = useInstalar()
   return (
     <div className="relative">
       <button type="button" onClick={() => setAberto(!aberto)} aria-label="Menu da conta" aria-expanded={aberto} className="w-full">{children}</button>
@@ -36,6 +39,7 @@ function MenuConta({ acima = false, children }: { acima?: boolean; children: Rea
                   className={cx('flex flex-col items-center gap-1 rounded-md py-2 text-[11.5px] font-medium transition-colors', tema === t.v ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-sunken')}>{t.i}{t.n}</button>
               ))}
             </div>
+            {podeInstalar && <button type="button" onClick={() => { setAberto(false); instalar() }} className="mt-1 flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-brand hover:bg-brand-soft"><Download size={15} />Instalar o app</button>}
             {supabase && <button type="button" onClick={() => supabase!.auth.signOut()} className="mt-1 flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-bad hover:bg-bad-soft"><LogOut size={15} />Sair</button>}
           </div>
         </>
@@ -117,6 +121,7 @@ export function AppShell({ rota, children }: { rota: Rota; children: ReactNode }
   const aba = secao?.abas.find((a) => a.id === rota.aba)
   const { seq } = useProgresso()
   const [busca, setBusca] = useState(false)
+  const online = useOnline()
 
   useEffect(() => {
     const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setBusca((b) => !b) } }
@@ -137,8 +142,10 @@ export function AppShell({ rota, children }: { rota: Rota; children: ReactNode }
               {aba && <><ChevronRight size={13} /><span className="text-ink font-medium">{aba.nome}</span></>}
             </nav>
             <div className="ml-auto flex items-center gap-2">
+              {!online && <span className="flex items-center gap-1.5 rounded-full bg-fire-soft px-2.5 py-0.5 text-[11.5px] font-medium text-fire" title="Sem internet: o app abre, mas só salva quando a conexão voltar."><WifiOff size={13} />Sem internet</span>}
               {modoLocal && <span title="Os dados ficam só neste navegador. Para salvar online, configure o Supabase." className="hidden sm:inline-flex rounded-full border border-line px-2.5 py-0.5 text-[11.5px] text-faint">Modo local</span>}
               <button type="button" onClick={() => setBusca(true)} aria-label="Buscar tela" className="lg:hidden grid h-8 w-8 place-items-center rounded-md text-muted hover:bg-sunken"><Search size={16} /></button>
+              <Lembretes />
               <span title="Dias seguidos estudando" className={cx('lg:hidden flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold num', seq.atual ? 'bg-fire-soft text-fire' : 'bg-sunken text-faint')}><Flame size={14} />{seq.atual}</span>
               <div className="lg:hidden"><MenuConta><Avatar /></MenuConta></div>
             </div>

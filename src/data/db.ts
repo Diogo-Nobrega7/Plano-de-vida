@@ -36,7 +36,8 @@ export const bancoLocal: Banco = {
   },
   async inserir(t, linhas) {
     const atuais = JSON.parse(localStorage.getItem(PREFIXO + t) || '[]')
-    const novas = linhas.map((l) => ({ ...l, id: novoId(), criado_em: new Date().toISOString() }))
+    // Mantém o id quando ele vem junto (restauração de backup); senão cria um novo.
+    const novas = linhas.map((l) => ({ ...l, id: (l as { id?: string }).id ?? novoId(), criado_em: new Date().toISOString() }))
     localStorage.setItem(PREFIXO + t, JSON.stringify([...atuais, ...novas]))
     return novas as never
   },
@@ -96,6 +97,7 @@ const NUMERICOS: Partial<Record<NomeTabela, string[]>> = {
   temas: ['ano'],
   cronograma: ['dia', 'minutos'],
   faculdades: ['nota_corte', 'ano_ref', 'prioridade'],
+  provas: ['ano', 'dia', 'minutos'],
 }
 
 export function normalizar<T>(t: NomeTabela, linha: T): T {

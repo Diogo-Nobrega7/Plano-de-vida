@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { BookOpenCheck, Clock, Plus, Trash2 } from 'lucide-react'
-import { Badge, Button, Cabecalho, Campo, Card, Input, Modal, Textarea, Vazio } from '@/components/ui'
+import { BookOpenCheck, CheckCircle2, Clock, Plus, Trash2 } from 'lucide-react'
+import { Badge, Button, Cabecalho, Campo, Card, Input, Kpi, Modal, Textarea, Vazio } from '@/components/ui'
 import { useTabela } from '@/data/hooks'
 import { hojeISO, somarDias } from '@/lib/datas'
 import { dataBR } from '@/lib/format'
@@ -17,7 +17,11 @@ export function DiarioPage() {
     <div className="flex flex-col gap-6">
       <Cabecalho etiqueta="Carreira" titulo="Diário de decisões" sub="Anote cada decisão com as premissas da época. Na revisão, compare com o que aconteceu: é assim que se aprende com acertos e erros."
         acao={<Button onClick={() => setNova({ data: hoje, revisar_em: somarDias(hoje, 365) })} icone={<Plus size={16} />}>Nova decisão</Button>} />
-      {pendentes.length > 0 && <div className="rounded-lg bg-fire-soft px-4 py-3 text-sm font-semibold flex items-center gap-2"><Clock size={16} />{pendentes.length} decisão(ões) com revisão pendente.</div>}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
+        <Kpi rotulo="Decisões registradas" valor={decisoes.dados.length} icone={<BookOpenCheck />} />
+        <Kpi rotulo="Revisadas" valor={decisoes.dados.filter((d) => d.resultado).length} icone={<CheckCircle2 />} tom="ok" sub="com o resultado anotado" />
+        <Kpi rotulo="Para revisar agora" valor={pendentes.length} icone={<Clock />} tom={pendentes.length ? 'fire' : 'brand'} sub={pendentes.length ? 'compare com o que aconteceu' : 'nada pendente'} />
+      </div>
       {!decisoes.dados.length ? <Card><Vazio icone={<BookOpenCheck size={22} />} titulo="Nenhuma decisão registrada" /></Card> : (
         <ol className="relative flex flex-col gap-4 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-line">
           {decisoes.dados.map((d) => {
@@ -32,7 +36,7 @@ export function DiarioPage() {
                   {d.resultado && <p className="mt-2 text-sm rounded-lg bg-ok-soft p-3"><b>O que aconteceu:</b> {d.resultado}</p>}
                   <div className="mt-4 flex gap-2">
                     <Button tamanho="sm" variante="secundario" onClick={() => setRevisando(d)}>Registrar revisão</Button>
-                    <Button tamanho="sm" variante="perigo" onClick={() => decisoes.remover(d.id)} icone={<Trash2 size={14} />}>Apagar</Button>
+                    <Button tamanho="sm" variante="perigo" onClick={() => decisoes.remover(d.id, 'Decisão apagada')} icone={<Trash2 size={14} />}>Apagar</Button>
                   </div>
                 </Card>
               </li>

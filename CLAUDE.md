@@ -19,6 +19,11 @@ Sem `VITE_SUPABASE_*` o app roda em modo local (localStorage), mesma interface (
 - Textos em português, voz ativa, sem jargão. Nada de dado inventado mostrado como real.
 - Dados de mercado (Selic, IR, INSS) são de nov/2026: revisar todo ano em `src/lib/impostos.ts` e `src/lib/investimentos.ts`.
 
+## PWA, lembretes e backup
+- Service worker em `public/sw.js` (versão no nome do cache: suba ao mudar a estratégia); `precache.json` é gerado no build (vite.config.ts).
+- Lembretes: `src/lib/lembretes.ts` (regras) + `components/layout/Lembretes.tsx` (sino e notificações).
+- Backup: `src/lib/backup.ts` + `features/perfil/DadosCard.tsx`. Tabela nova precisa entrar em `TABELAS_BACKUP` na ordem das ligações.
+
 ## Commits
 Sempre em nome do Diogo: autor `Diogo Nóbrega <168549527+Diogo-Nobrega7@users.noreply.github.com>`,
 sem linhas de coautoria ou de sessão no fim da mensagem (pedido do dono do repositório).

@@ -3,7 +3,7 @@ import { Save } from 'lucide-react'
 import { Button, Cabecalho, Campo, Card, CardTitulo, Input, NumberInput } from '@/components/ui'
 import { usePerfil } from '@/app/PerfilContext'
 import { NOTAS } from '@/lib/enem'
-import { modoLocal } from '@/data/supabase'
+import { DadosCard } from './DadosCard'
 
 export function PerfilPage() {
   const { perfil, salvarPerfil } = usePerfil()
@@ -40,11 +40,8 @@ export function PerfilPage() {
             <Campo rotulo="Revisões">{(id) => <NumberInput id={id} min={1} value={mis.revisoes} onValor={(v) => setP({ ...p, missoes: { ...mis, revisoes: v ?? 1 } })} />}</Campo>
           </div>
         </Card>
-        <Card>
-          <CardTitulo titulo="Dados" />
-          <p className="text-sm text-muted">{modoLocal ? 'Modo local: os dados estão só neste navegador. Para guardar online e acessar de qualquer lugar, configure o Supabase (veja docs/PUBLICAR.md).' : 'Seus dados estão no Supabase, protegidos: só a sua conta consegue ler ou alterar.'}</p>
-          <Button variante="secundario" className="mt-4" onClick={() => salvarPerfil({ onboarding_ok: false })}>Refazer boas-vindas</Button>
-        </Card>
+        <DadosCard />
+        <div className="lg:col-span-2"><Button variante="fantasma" onClick={() => salvarPerfil({ onboarding_ok: false })}>Refazer boas-vindas</Button></div>
       </div>
     </div>
   )
