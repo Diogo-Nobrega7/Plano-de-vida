@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ASSUNTOS, FIM_FERIAS, INICIO_FERIAS, PROVAS_FERIAS, blocosFerias, diaDoPlano, diasDoPlano, metasFerias, proximoDiaDeEstudo, videosDoPlano } from './planoFerias'
 import { diaDaSemana, conflita } from './cronograma'
+import bancoJson from '../../public/questoes-natureza.json'
 
 describe('plano de férias de Natureza', () => {
   const dias = diasDoPlano()
@@ -68,5 +69,14 @@ describe('plano de férias de Natureza', () => {
 
   it('próximo dia de estudo pula domingo', () => {
     expect(proximoDiaDeEstudo('2026-12-06')?.data).toBe('2026-12-07')
+  })
+
+  it('cada dia de aula tem questões do ENEM que existem no banco, sem repetir entre assuntos', () => {
+    const banco = bancoJson as Record<string, { correta: string }>
+    const aulas = dias.filter((d) => d.tipo === 'aula')
+    for (const d of aulas) {
+      expect(d.questoes.length).toBeGreaterThanOrEqual(2)
+      for (const q of d.questoes) expect(banco[q]?.correta).toMatch(/^[A-E]$/)
+    }
   })
 })

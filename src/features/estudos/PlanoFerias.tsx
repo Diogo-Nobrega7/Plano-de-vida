@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, ExternalLink, Palmtree, PlayCircle, Sparkles } from 'lucide-react'
+import { ChevronDown, ExternalLink, ListChecks, Palmtree, PlayCircle, Sparkles } from 'lucide-react'
+import { QuestoesDia } from './QuestoesDia'
 import { Badge, Button, Card, CardTitulo, Modal, cx } from '@/components/ui'
 import { useTabela } from '@/data/hooks'
 import { hojeISO, inicioSemana } from '@/lib/datas'
@@ -47,7 +48,7 @@ export function PlanoFerias() {
       <CardTitulo titulo="Férias · Ciências da Natureza" sub={`Uma matéria por dia, de ${dataBR('2026-12-01').slice(0, 5)} a ${dataBR(FIM_FERIAS).slice(0, 5)}`} icone={<Palmtree size={18} />}
         acao={!aplicado ? <Button tamanho="sm" icone={<Sparkles size={14} />} onClick={() => setConfirmar(true)}>Aplicar plano</Button> : <Badge tom="ok">aplicado</Badge>} />
 
-      {dia && <DiaDetalhe d={dia} hoje={dia.data === hoje} />}
+      {dia && <DiaDetalhe d={dia} hoje={dia.data === hoje} materiaId={dia.materia ? materias.dados.find((m) => m.nome === dia.materia)?.id ?? null : null} />}
 
       <button type="button" onClick={() => setTodos(!todos)} className="mt-4 flex items-center gap-1.5 text-[13px] font-medium text-brand hover:underline">
         <ChevronDown size={15} className={cx('transition-transform', todos && 'rotate-180')} />{todos ? 'Esconder os dias' : `Ver todos os ${dias.length} dias`}
@@ -88,7 +89,8 @@ export function PlanoFerias() {
   )
 }
 
-export function DiaDetalhe({ d, hoje }: { d: DiaPlano; hoje: boolean }) {
+export function DiaDetalhe({ d, hoje, materiaId = null }: { d: DiaPlano; hoje: boolean; materiaId?: string | null }) {
+  const [praticar, setPraticar] = useState(false)
   return (
     <div className="rounded-xl bg-sunken p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -115,6 +117,12 @@ export function DiaDetalhe({ d, hoje }: { d: DiaPlano; hoje: boolean }) {
             </li>
           ))}
         </ul>
+      )}
+      {d.questoes.length > 0 && (
+        <>
+          <Button className="mt-3" tamanho="sm" icone={<ListChecks size={15} />} onClick={() => setPraticar(true)}>Fazer as {d.questoes.length} questões do dia</Button>
+          <QuestoesDia dia={d} materiaId={materiaId} aberto={praticar} onFechar={() => setPraticar(false)} />
+        </>
       )}
     </div>
   )

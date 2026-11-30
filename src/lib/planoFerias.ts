@@ -7,6 +7,7 @@
 import { somarDias } from './datas'
 import { diaDaSemana } from './cronograma'
 import type { Bloco, Meta, Novo } from '@/data/tipos'
+import { QUESTOES_ASSUNTO } from './questoesFerias'
 
 export type MateriaFerias = 'Química' | 'Física' | 'Biologia'
 export interface Video { titulo: string; canal: string; id: string; views?: number }
@@ -19,6 +20,8 @@ export interface DiaPlano {
   bloco1: string
   bloco2: string
   videos: Video[]
+  /** questões do ENEM separadas para o dia (ids "AA-número") */
+  questoes: string[]
 }
 
 export const INICIO_FERIAS = '2026-12-01'
@@ -81,7 +84,7 @@ export const ASSUNTOS: Record<MateriaFerias, Assunto[]> = {
   ],
 }
 
-const QUESTOES = (n: string) => `${n} questões do ENEM sobre o assunto (provas de 2017 a 2022, para não gastar as provas do plano). Errou? Mande para Revisões.`
+const QUESTOES = (n: number) => `Resolva as ${n} questões do ENEM separadas para hoje (provas de 2017 a 2022), no botão abaixo. Os erros vão para Revisões.`
 
 /** Gera todos os dias do plano, em ordem, de INICIO_FERIAS a FIM_FERIAS. */
 export function diasDoPlano(): DiaPlano[] {
@@ -90,27 +93,29 @@ export function diasDoPlano(): DiaPlano[] {
   let ultimaProva: number | null = null
   for (let d = INICIO_FERIAS; d <= FIM_FERIAS; d = somarDias(d, 1)) {
     const ds = diaDaSemana(d)
-    if (FOLGAS[d]) { dias.push({ data: d, tipo: 'folga', materia: null, assunto: FOLGAS[d], bloco1: 'Folga. Aproveite com a família.', bloco2: '', videos: [] }); continue }
-    if (ds === 6) { dias.push({ data: d, tipo: 'livre', materia: null, assunto: 'Domingo livre', bloco1: 'Descanso. Se quiser, só revise os cartões vencidos.', bloco2: '', videos: [] }); continue }
+    if (FOLGAS[d]) { dias.push({ data: d, tipo: 'folga', materia: null, assunto: FOLGAS[d], bloco1: 'Folga. Aproveite com a família.', bloco2: '', videos: [], questoes: [] }); continue }
+    if (ds === 6) { dias.push({ data: d, tipo: 'livre', materia: null, assunto: 'Domingo livre', bloco1: 'Descanso. Se quiser, só revise os cartões vencidos.', bloco2: '', videos: [], questoes: [] }); continue }
     if (ds === 5) {
       const ano = PROVAS_FERIAS[d]
       if (ano) {
         ultimaProva = ano
-        dias.push({ data: d, tipo: 'prova', materia: null, assunto: `Prova: ENEM ${ano} · Natureza (91–135)`, bloco1: `Faça as questões 91 a 135 do 2º dia do ENEM ${ano} em 2h30, sem consulta (PDF no site do Inep).`, bloco2: 'Corrija pelo gabarito e registre em Estudos › Provas, dizendo a matéria de cada erro.', videos: [] })
+        dias.push({ data: d, tipo: 'prova', materia: null, assunto: `Prova: ENEM ${ano} · Natureza (91–135)`, bloco1: `Faça as questões 91 a 135 do 2º dia do ENEM ${ano} em 2h30, sem consulta (PDF no site do Inep).`, bloco2: 'Corrija pelo gabarito e registre em Estudos › Provas, dizendo a matéria de cada erro.', videos: [], questoes: [] })
       } else if (SABADOS_LEVES.has(d)) {
-        dias.push({ data: d, tipo: 'sabado', materia: null, assunto: 'Sábado leve (opcional)', bloco1: 'Se der vontade: 10 questões mistas de Natureza.', bloco2: 'Revise os cartões vencidos.', videos: [] })
+        dias.push({ data: d, tipo: 'sabado', materia: null, assunto: 'Sábado leve (opcional)', bloco1: 'Se der vontade: 10 questões mistas de Natureza.', bloco2: 'Revise os cartões vencidos.', videos: [], questoes: [] })
       } else {
-        dias.push({ data: d, tipo: 'sabado', materia: null, assunto: 'Questões mistas da semana', bloco1: '20 questões de Natureza sobre os assuntos da semana (Química, Física e Biologia misturadas).', bloco2: 'Revise os erros: entenda cada um e mande para Revisões.', videos: [] })
+        dias.push({ data: d, tipo: 'sabado', materia: null, assunto: 'Questões mistas da semana', bloco1: '20 questões de Natureza sobre os assuntos da semana (Química, Física e Biologia misturadas).', bloco2: 'Revise os erros: entenda cada um e mande para Revisões.', videos: [], questoes: [] })
       }
       continue
     }
     const mat = MATERIA_DO_DIA[ds]!
-    const a = ASSUNTOS[mat][fila[mat]++] ?? ASSUNTOS[mat][ASSUNTOS[mat].length - 1]
+    const pos = Math.min(fila[mat]++, ASSUNTOS[mat].length - 1)
+    const a = ASSUNTOS[mat][pos]
+    const questoes = QUESTOES_ASSUNTO[`${mat}|${pos}`] ?? []
     const revisaProva = ds === 0 && dias[dias.length - 2]?.tipo === 'prova'
     dias.push({
-      data: d, tipo: 'aula', materia: mat, assunto: a.assunto, videos: a.videos,
+      data: d, tipo: 'aula', materia: mat, assunto: a.assunto, videos: a.videos, questoes,
       bloco1: `Assista à aula e anote: ${a.foco}. Depois refaça os exemplos resolvidos.`,
-      bloco2: revisaProva ? `Revise os erros da prova do ENEM ${ultimaProva} (Estudos › Revisões).` : QUESTOES(mat === 'Biologia' ? '8 a 10' : '10 a 12'),
+      bloco2: revisaProva ? `Revise os erros da prova do ENEM ${ultimaProva} (Estudos › Revisões).` : QUESTOES(questoes.length),
     })
   }
   return dias

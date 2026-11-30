@@ -49,7 +49,7 @@ export function HojePage() {
       ? { feito: false, texto: `Revisar ${vencidas.length} ${vencidas.length === 1 ? 'cartão vencido' : 'cartões vencidos'}`, detalhe: 'Erros e flashcards', href: link('estudos', 'revisoes'), icone: <RotateCcw size={16} /> }
       : { feito: p.revisoes.length > 0, texto: 'Revisões em dia', detalhe: 'Cadastre os erros das questões', href: link('estudos', 'revisoes'), icone: <RotateCcw size={16} /> },
     planoHoje
-      ? { feito: blocosHoje.length > 0 && blocosFeitos === blocosHoje.length, texto: planoHoje.materia ? `${planoHoje.materia}: ${planoHoje.assunto}` : planoHoje.assunto, detalhe: planoHoje.videos.length ? `Plano de férias · ${planoHoje.videos.length} vídeos no Cronograma` : 'Plano de férias', href: link('estudos', 'cronograma'), icone: <BookMarked size={16} /> }
+      ? { feito: blocosHoje.length > 0 && blocosFeitos === blocosHoje.length, texto: planoHoje.materia ? `${planoHoje.materia}: ${planoHoje.assunto}` : planoHoje.assunto, detalhe: planoHoje.videos.length ? `Plano de férias · ${planoHoje.videos.length} vídeos e ${planoHoje.questoes.length} questões no Cronograma` : 'Plano de férias', href: link('estudos', 'cronograma'), icone: <BookMarked size={16} /> }
       : proximoConteudo
       ? { feito: false, texto: `Estudar ${proximoConteudo.nome}`, detalhe: `${nomeMateria.get(proximoConteudo.materia_id) ?? ''} · cai muito`, href: link('estudos', 'disciplinas'), icone: <BookMarked size={16} /> }
       : { feito: true, texto: 'Conteúdos de alta frequência iniciados', detalhe: 'Siga para os de média', href: link('estudos', 'disciplinas'), icone: <BookMarked size={16} /> },
