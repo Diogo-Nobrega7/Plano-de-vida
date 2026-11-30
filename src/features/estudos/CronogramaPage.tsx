@@ -6,6 +6,7 @@ import { hojeISO, inicioSemana, somarDias } from '@/lib/datas'
 import { minutos as fmtMin } from '@/lib/format'
 import { DIAS, DIAS_CURTOS, conflita, diaDaSemana, fimDoBloco, sugerirSemana } from '@/lib/cronograma'
 import type { Bloco } from '@/data/tipos'
+import { PlanoFerias } from './PlanoFerias'
 
 const COR_AREA: Record<string, string> = { Linguagens: '#38BDF8', Humanas: '#FB923C', Natureza: '#34D399', 'Matemática': '#5482FF', 'Redação': '#A78BFA' }
 const PESO_FREQ: Record<string, number> = { Alta: 3, 'Média': 2, Baixa: 1 }
@@ -82,6 +83,8 @@ export function CronogramaPage() {
     <div className="flex flex-col gap-6">
       <Cabecalho etiqueta="Estudos" titulo="Cronograma" sub="Sua semana de estudos em blocos. Concluir um bloco registra a sessão e soma XP."
         acao={<><Button variante="secundario" icone={<Wand2 size={16} />} onClick={() => setSugerir(true)}>Sugerir semana</Button><Button icone={<Plus size={16} />} onClick={() => setEdit({ dia: diaHoje, inicio: '14:00', minutos: 50 })}>Novo bloco</Button></>} />
+
+      <PlanoFerias />
 
       {!blocos.dados.length ? (
         <Card><Vazio icone={<CalendarDays size={22} />} titulo="Nenhum bloco ainda" texto="Diga quantas horas você tem por dia e o Rumo monta a semana, dando mais tempo às matérias com mais conteúdo pendente e que mais caem."

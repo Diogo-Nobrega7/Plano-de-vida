@@ -11,6 +11,7 @@ import { idadeQueAtinge, patrimonioNecessario, simularPatrimonio } from '@/lib/f
 import { situacaoMeta } from '@/lib/carreira'
 import { vencida } from '@/lib/revisao'
 import { diaDaSemana } from '@/lib/cronograma'
+import { diaDoPlano } from '@/lib/planoFerias'
 
 function idade(nasc: string | null, hoje: string): number {
   if (!nasc) return 16
@@ -38,6 +39,8 @@ export function HojePage() {
   const blocosHoje = cronograma.dados.filter((b) => b.dia === diaDaSemana(hoje))
   const blocosFeitos = blocosHoje.filter((b) => p.sessoes.some((s) => s.cronograma_id === b.id && s.data === hoje)).length
   const proximoBloco = blocosHoje.find((b) => !p.sessoes.some((s) => s.cronograma_id === b.id && s.data === hoje))
+  const plano = diaDoPlano(hoje)
+  const planoHoje = plano && plano.tipo !== 'livre' && plano.tipo !== 'folga' ? plano : undefined
   const tarefas = [
     blocosHoje.length
       ? { feito: blocosFeitos === blocosHoje.length, texto: `Cronograma: ${blocosFeitos} de ${blocosHoje.length} blocos`, detalhe: proximoBloco ? `Próximo às ${proximoBloco.inicio}${proximoBloco.materia_id && nomeMateria.get(proximoBloco.materia_id) ? ` · ${nomeMateria.get(proximoBloco.materia_id)}` : ''}` : 'Tudo concluído', href: link('estudos', 'cronograma'), icone: <CalendarDays size={16} /> }
@@ -45,7 +48,9 @@ export function HojePage() {
     vencidas.length
       ? { feito: false, texto: `Revisar ${vencidas.length} ${vencidas.length === 1 ? 'cartão vencido' : 'cartões vencidos'}`, detalhe: 'Erros e flashcards', href: link('estudos', 'revisoes'), icone: <RotateCcw size={16} /> }
       : { feito: p.revisoes.length > 0, texto: 'Revisões em dia', detalhe: 'Cadastre os erros das questões', href: link('estudos', 'revisoes'), icone: <RotateCcw size={16} /> },
-    proximoConteudo
+    planoHoje
+      ? { feito: blocosHoje.length > 0 && blocosFeitos === blocosHoje.length, texto: planoHoje.materia ? `${planoHoje.materia}: ${planoHoje.assunto}` : planoHoje.assunto, detalhe: planoHoje.videos.length ? `Plano de férias · ${planoHoje.videos.length} vídeos no Cronograma` : 'Plano de férias', href: link('estudos', 'cronograma'), icone: <BookMarked size={16} /> }
+      : proximoConteudo
       ? { feito: false, texto: `Estudar ${proximoConteudo.nome}`, detalhe: `${nomeMateria.get(proximoConteudo.materia_id) ?? ''} · cai muito`, href: link('estudos', 'disciplinas'), icone: <BookMarked size={16} /> }
       : { feito: true, texto: 'Conteúdos de alta frequência iniciados', detalhe: 'Siga para os de média', href: link('estudos', 'disciplinas'), icone: <BookMarked size={16} /> },
     { feito: redacaoSemana, texto: 'Redação da semana', detalhe: redacaoSemana ? 'Feita nos últimos 7 dias' : 'Uma por semana é a meta', href: link('redacao', 'escrever'), icone: <PenLine size={16} /> },

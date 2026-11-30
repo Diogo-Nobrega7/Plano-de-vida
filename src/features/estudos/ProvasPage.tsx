@@ -16,6 +16,9 @@ export function ProvasPage() {
   const [modal, setModal] = useState(false)
   const [f, setF] = useState({ ano: ANOS_PROVA[0], dia: 1 as 1 | 2, data: hojeISO(), minutos: null as number | null, modo: 'erradas' as 'erradas' | 'total', erradas: '', acertos: {} as Partial<Record<AreaProva, number | null>>, observacoes: '', criarRevisoes: true })
 
+  const [matErro, setMatErro] = useState<Record<number, string>>({})
+  const natureza = materias.dados.filter((m) => m.area === 'Natureza')
+  const errosCN = f.dia === 2 ? lerQuestoes(f.erradas, 2).filter((n) => areaDaQuestao(n) === 'cn') : []
   const lidas = useMemo(() => lerQuestoes(f.erradas, f.dia), [f.erradas, f.dia])
   const acertosCalc = f.modo === 'erradas' ? acertosPorErradas(lidas, f.dia) : f.acertos
   const melhor = (ano: number, dia: 1 | 2) => provas.dados.filter((p) => p.ano === ano && p.dia === dia)
@@ -23,6 +26,7 @@ export function ProvasPage() {
 
   function abrir(ano = ANOS_PROVA[0], dia: 1 | 2 = 1) {
     setF({ ...f, ano, dia, data: hojeISO(), erradas: '', acertos: {}, observacoes: '', minutos: null })
+    setMatErro({})
     setModal(true)
   }
 
@@ -36,7 +40,7 @@ export function ProvasPage() {
         mt: materias.dados.find((m) => m.area === 'Matemática')?.id,
       }
       await revisoes.inserir(lidas.map((n) => ({
-        tipo: 'erro' as const, materia_id: materiaDaArea[areaDaQuestao(n)!] ?? null,
+        tipo: 'erro' as const, materia_id: matErro[n] ?? materiaDaArea[areaDaQuestao(n)!] ?? null,
         frente: `ENEM ${f.ano} · ${f.dia}º dia · questão ${n} (${NOME_AREA[areaDaQuestao(n)!]})`, verso: null, origem: 'Prova oficial',
         caixa: 1, proxima: hojeISO(), feitas: 0, ultima: null,
       })), `${lidas.length} questões enviadas para Revisões`)
@@ -118,6 +122,22 @@ export function ProvasPage() {
           {f.modo === 'erradas' ? (
             <>
               <Campo rotulo={`Números das questões erradas (${f.dia === 1 ? '1 a 90' : '91 a 180'})`} dica="Separe por vírgula; intervalos com hífen. Ex.: 3, 17, 40-42">{(id) => <Textarea id={id} rows={2} value={f.erradas} onChange={(e) => setF({ ...f, erradas: e.target.value })} />}</Campo>
+              {errosCN.length > 0 && natureza.length > 0 && (
+                <div>
+                  <p className="text-[13px] font-medium mb-1">De que matéria é cada erro de Natureza? <span className="text-faint font-normal">(opcional, mostra onde está o ponto fraco)</span></p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {errosCN.map((n) => (
+                      <span key={n} className="flex items-center gap-1 rounded-lg bg-sunken p-1 text-[12px]">
+                        <span className="px-1 font-medium num">{n}</span>
+                        {natureza.map((m) => (
+                          <button key={m.id} type="button" aria-pressed={matErro[n] === m.id} title={m.nome} onClick={() => setMatErro({ ...matErro, [n]: m.id })}
+                            className={cx('h-6 w-6 rounded-md font-semibold', matErro[n] === m.id ? 'bg-brand text-white' : 'text-muted hover:bg-surface')}>{m.nome[0]}</button>
+                        ))}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4" checked={f.criarRevisoes} onChange={(e) => setF({ ...f, criarRevisoes: e.target.checked })} />Mandar as questões erradas para Revisões (revisão espaçada)</label>
             </>
           ) : (
