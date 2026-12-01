@@ -75,7 +75,7 @@ describe('plano de férias de Natureza', () => {
     const banco = bancoJson as Record<string, { correta: string }>
     const aulas = dias.filter((d) => d.tipo === 'aula')
     for (const d of aulas) {
-      expect(d.questoes.length).toBeGreaterThanOrEqual(2)
+      expect(d.questoes.length).toBeGreaterThanOrEqual(10)
       for (const q of d.questoes) expect(banco[q]?.correta).toMatch(/^[A-E]$/)
     }
   })

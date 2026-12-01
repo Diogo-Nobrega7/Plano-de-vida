@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink, ListChecks, Palmtree, PlayCircle, Sparkles } from 'lucide-react'
 import { QuestoesDia } from './QuestoesDia'
 import { Badge, Button, Card, CardTitulo, Modal, cx } from '@/components/ui'
@@ -19,10 +19,21 @@ export function PlanoFerias() {
   const materias = useTabela('materias')
   const [todos, setTodos] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
+  const [sel, setSel] = useState<string | null>(null)
+  const topo = useRef<HTMLDivElement>(null)
   const dias = useMemo(() => diasDoPlano(), [])
   if (hoje > FIM_FERIAS) return null
 
-  const dia = proximoDiaDeEstudo(hoje)
+  const proximo = proximoDiaDeEstudo(hoje)
+  const dia = (sel && dias.find((d) => d.data === sel)) || proximo
+  const rotulo = !dia ? '' : dia.data === hoje ? 'Hoje' : dia === proximo && !sel ? `Próximo: ${DIAS_CURTOS[diaDaSemana(dia.data)]} ${dataBR(dia.data).slice(0, 5)}` : `${DIAS_CURTOS[diaDaSemana(dia.data)]} ${dataBR(dia.data).slice(0, 5)}`
+  const idMat = (m: MateriaFerias | null) => (m ? materias.dados.find((x) => x.nome === m)?.id ?? null : null)
+  const urlsAulas = new Set(aulas.dados.map((a) => a.url))
+  const videosFaltando = videosDoPlano().filter((x) => !urlsAulas.has(urlVideo(x.video)) && idMat(x.materia))
+  const escolher = (data: string) => { setSel(data === proximo?.data ? null : data); topo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
+  async function adicionarVideos() {
+    await aulas.inserir(videosFaltando.map((x) => ({ materia_id: idMat(x.materia)!, conteudo: x.assunto, titulo: x.video.titulo, url: urlVideo(x.video), canal: x.video.canal, assistida: false, assistida_em: null, notas: null })), `${videosFaltando.length} vídeos novos em Aulas`)
+  }
   const aplicado = blocos.dados.some((b) => b.titulo?.endsWith(': aula + exercícios'))
   const semanas = dias.reduce<Record<string, DiaPlano[]>>((acc, d) => { (acc[inicioSemana(d.data)] ??= []).push(d); return acc }, {})
 
@@ -46,12 +57,15 @@ export function PlanoFerias() {
   return (
     <Card>
       <CardTitulo titulo="Férias · Ciências da Natureza" sub={`Uma matéria por dia, de ${dataBR('2026-12-01').slice(0, 5)} a ${dataBR(FIM_FERIAS).slice(0, 5)}`} icone={<Palmtree size={18} />}
-        acao={!aplicado ? <Button tamanho="sm" icone={<Sparkles size={14} />} onClick={() => setConfirmar(true)}>Aplicar plano</Button> : <Badge tom="ok">aplicado</Badge>} />
+        acao={!aplicado ? <Button tamanho="sm" icone={<Sparkles size={14} />} onClick={() => setConfirmar(true)}>Aplicar plano</Button> : videosFaltando.length ? <Button tamanho="sm" variante="secundario" onClick={adicionarVideos}>Adicionar {videosFaltando.length} vídeos novos às Aulas</Button> : <Badge tom="ok">aplicado</Badge>} />
 
-      {dia && <DiaDetalhe d={dia} hoje={dia.data === hoje} materiaId={dia.materia ? materias.dados.find((m) => m.nome === dia.materia)?.id ?? null : null} />}
+      <div ref={topo} className="scroll-mt-20">
+        {dia && <DiaDetalhe key={dia.data} d={dia} rotulo={rotulo} destaque={dia.data === hoje} materiaId={idMat(dia.materia)} />}
+        {sel && <button type="button" onClick={() => setSel(null)} className="mt-2 text-[12.5px] font-medium text-brand hover:underline">← Voltar para o dia de hoje</button>}
+      </div>
 
       <button type="button" onClick={() => setTodos(!todos)} className="mt-4 flex items-center gap-1.5 text-[13px] font-medium text-brand hover:underline">
-        <ChevronDown size={15} className={cx('transition-transform', todos && 'rotate-180')} />{todos ? 'Esconder os dias' : `Ver todos os ${dias.length} dias`}
+        <ChevronDown size={15} className={cx('transition-transform', todos && 'rotate-180')} />{todos ? 'Esconder os dias' : `Ver todos os ${dias.length} dias (toque em um para abrir)`}
       </button>
       {todos && (
         <div className="mt-3 flex flex-col gap-4">
@@ -60,12 +74,14 @@ export function PlanoFerias() {
               <p className="rotulo mb-1.5">Semana {i + 1}</p>
               <ul className="flex flex-col divide-y divide-line rounded-lg ring-1 ring-line">
                 {lista.map((d) => (
-                  <li key={d.data} className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-[13px]', d.data === hoje && 'bg-brand-soft', d.data < hoje && 'opacity-60')}>
-                    <span className="w-16 shrink-0 text-muted num">{DIAS_CURTOS[diaDaSemana(d.data)]} {dataBR(d.data).slice(0, 5)}</span>
+                  <li key={d.data}><button type="button" onClick={() => escolher(d.data)} aria-current={d.data === dia?.data}
+                    className={cx('flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-[13px] transition hover:bg-sunken', d.data === hoje && 'bg-brand-soft', d.data === dia?.data && 'ring-2 ring-inset ring-brand/50', d.data < hoje && 'opacity-60')}>
+                    <span className="w-[4.75rem] shrink-0 whitespace-nowrap text-muted num">{DIAS_CURTOS[diaDaSemana(d.data)]} {dataBR(d.data).slice(0, 5)}</span>
                     {d.materia ? <span className="h-2 w-2 rounded-full shrink-0" style={{ background: COR[d.materia] }} /> : null}
-                    <span className={cx('min-w-0 flex-1', d.tipo === 'livre' || d.tipo === 'folga' ? 'text-faint' : 'font-medium')}>{d.materia ? `${d.materia}: ` : ''}{d.assunto}</span>
-                    {d.videos[0] && <a href={urlVideo(d.videos[0])} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[12px] text-brand hover:underline"><PlayCircle size={13} />{d.videos.length} {d.videos.length === 1 ? 'vídeo' : 'vídeos'}</a>}
-                  </li>
+                    <span className={cx('min-w-0 flex-1 basis-40', d.tipo === 'livre' || d.tipo === 'folga' ? 'text-faint' : 'font-medium')}>{d.materia ? `${d.materia}: ` : ''}{d.assunto}</span>
+                    {d.videos.length > 0 && <span className="flex items-center gap-1 text-[12px] text-muted"><PlayCircle size={13} />{d.videos.length}</span>}
+                    {d.questoes.length > 0 && <span className="flex items-center gap-1 text-[12px] text-muted"><ListChecks size={13} />{d.questoes.length}</span>}
+                  </button></li>
                 ))}
               </ul>
             </div>
@@ -89,12 +105,12 @@ export function PlanoFerias() {
   )
 }
 
-export function DiaDetalhe({ d, hoje, materiaId = null }: { d: DiaPlano; hoje: boolean; materiaId?: string | null }) {
+export function DiaDetalhe({ d, rotulo, destaque, materiaId = null }: { d: DiaPlano; rotulo: string; destaque: boolean; materiaId?: string | null }) {
   const [praticar, setPraticar] = useState(false)
   return (
     <div className="rounded-xl bg-sunken p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tom={hoje ? 'brand' : 'neutro'}>{hoje ? 'Hoje' : `Próximo: ${DIAS_CURTOS[diaDaSemana(d.data)]} ${dataBR(d.data).slice(0, 5)}`}</Badge>
+        <Badge tom={destaque ? 'brand' : 'neutro'}>{rotulo}</Badge>
         {d.materia && <span className="text-[12.5px] font-semibold" style={{ color: COR[d.materia] }}>{d.materia}</span>}
       </div>
       <p className="titulo text-lg mt-2">{d.assunto}</p>

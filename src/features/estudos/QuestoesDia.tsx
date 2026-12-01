@@ -5,7 +5,7 @@ import { useTabela } from '@/data/hooks'
 import { hojeISO } from '@/lib/datas'
 import type { DiaPlano } from '@/lib/planoFerias'
 
-interface Questao { ano: number; numero: number; contexto: string; pergunta: string; alternativas: { letra: string; texto: string; imagem: string | null }[]; correta: string }
+interface Questao { autoral?: boolean; ano: number; numero: number; contexto: string; pergunta: string; alternativas: { letra: string; texto: string; imagem: string | null }[]; correta: string }
 
 let banco: Promise<Record<string, Questao>> | null = null
 const carregar = () => (banco ??= fetch(`${import.meta.env.BASE_URL}questoes-natureza.json`).then((r) => { if (!r.ok) throw new Error(); return r.json() }).catch((e) => { banco = null; throw e }))
@@ -64,7 +64,7 @@ export function QuestoesDia({ dia, materiaId, aberto, onFechar }: { dia: DiaPlan
     const ok = await sessoes.inserir({ data: hojeISO(), materia_id: materiaId, minutos: dia.materia === 'Biologia' ? 30 : 45, questoes: respondidas.length, acertos, observacoes: `Questões do plano: ${dia.assunto}`, cronograma_id: null }, `${acertos} de ${respondidas.length} certas · sessão salva`)
     if (ok && erradas.length) {
       await revisoes.inserir(erradas.map((x) => ({
-        tipo: 'erro' as const, materia_id: materiaId, frente: `ENEM ${qs[x].ano} · questão ${qs[x].numero} (${dia.assunto})`, verso: `Resposta certa: ${qs[x].correta}. Você marcou ${resp[x]}.`,
+        tipo: 'erro' as const, materia_id: materiaId, frente: `${qs[x].autoral ? 'Questão autoral' : `ENEM ${qs[x].ano} · questão ${qs[x].numero}`} (${dia.assunto})`, verso: `Resposta certa: ${qs[x].correta}. Você marcou ${resp[x]}.`,
         origem: 'Plano de férias', caixa: 1, proxima: hojeISO(), feitas: 0, ultima: null,
       })), `${erradas.length} erros enviados para Revisões`)
     }
@@ -77,7 +77,7 @@ export function QuestoesDia({ dia, materiaId, aberto, onFechar }: { dia: DiaPlan
         : !q ? <p className="text-sm text-muted">Carregando questões…</p> : (
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2 text-[12.5px] text-muted">
-            <span>Questão {i + 1} de {ids.length} · <b className="text-ink font-medium">ENEM {q.ano}, nº {q.numero}</b></span>
+            <span>Questão {i + 1} de {ids.length} · <b className="text-ink font-medium">{q.autoral ? 'Questão autoral no estilo ENEM' : `ENEM ${q.ano}, nº ${q.numero}`}</b></span>
             <span className="num">{acertos}/{respondidas.length} certas</span>
           </div>
           <Progress valor={respondidas.length / ids.length} />
