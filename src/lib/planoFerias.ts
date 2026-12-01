@@ -299,6 +299,16 @@ export function minutosDasAulas(videos: Video[]): number {
   return Math.round(seg / 60)
 }
 
+export interface Pendencia { data: string; materia: MateriaFerias | null; assunto: string; faltam: number; total: number }
+
+/** Dias de aula já passados (antes de `hoje`) com questões ainda sem resposta. */
+export function questoesPendentes(dias: DiaPlano[], hoje: string, respostas: (data: string) => Record<string, string>): Pendencia[] {
+  return dias.filter((d) => d.tipo === 'aula' && d.data < hoje && d.questoes.length).map((d) => {
+    const r = respostas(d.data)
+    return { data: d.data, materia: d.materia, assunto: d.assunto, total: d.questoes.length, faltam: d.questoes.filter((q) => !r[q]).length }
+  }).filter((p) => p.faltam > 0)
+}
+
 /** Vídeos únicos do plano, com a matéria e o assunto (para a lista de Aulas). */
 export function videosDoPlano(): { materia: MateriaFerias; assunto: string; video: Video }[] {
   const vistos = new Set<string>()

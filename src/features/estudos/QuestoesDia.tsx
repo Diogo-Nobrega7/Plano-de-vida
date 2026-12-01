@@ -1,19 +1,18 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Lightbulb, X } from 'lucide-react'
 import { Badge, Button, Modal, Progress, cx } from '@/components/ui'
 import { useTabela } from '@/data/hooks'
 import { hojeISO } from '@/lib/datas'
 import type { DiaPlano } from '@/lib/planoFerias'
+import { lerRespostas, salvarRespostas } from './respostasPlano'
 
-interface Questao { autoral?: boolean; ano: number; numero: number; contexto: string; pergunta: string; alternativas: { letra: string; texto: string; imagem: string | null }[]; correta: string }
+interface Questao { autoral?: boolean; dif?: 'facil' | 'media' | 'dificil' | null; b?: number; resolucao?: string; ano: number; numero: number; contexto: string; pergunta: string; alternativas: { letra: string; texto: string; imagem: string | null }[]; correta: string }
 
 let banco: Promise<Record<string, Questao>> | null = null
 const carregar = () => (banco ??= fetch(`${import.meta.env.BASE_URL}questoes-natureza.json`).then((r) => { if (!r.ok) throw new Error(); return r.json() }).catch((e) => { banco = null; throw e }))
 
-const chave = (data: string) => `rumo:questoes:${data}`
-function lerRespostas(data: string): Record<string, string> {
-  try { return JSON.parse(localStorage.getItem(chave(data)) || '{}') } catch { return {} }
-}
+const DIF = { facil: { rotulo: 'Fácil', tom: 'ok' }, media: { rotulo: 'Média', tom: 'warn' }, dificil: { rotulo: 'Difícil', tom: 'bad' } } as const
+const linkResolucao = (q: Questao) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`ENEM ${q.ano} questão ${q.numero} resolução`)}`
 
 /** Texto das questões: só imagens, negrito, itálico e quebras de linha (sem HTML). */
 function Texto({ md }: { md: string }) {
@@ -48,7 +47,9 @@ export function QuestoesDia({ dia, materiaId, aberto, onFechar }: { dia: DiaPlan
 
   useEffect(() => { if (aberto) carregar().then(setQs, () => setErro(true)) }, [aberto])
   useEffect(() => { setResp(lerRespostas(dia.data)); setI(0); setSalvo(false) }, [dia.data])
-  useEffect(() => { try { localStorage.setItem(chave(dia.data), JSON.stringify(resp)) } catch { /* sem armazenamento */ } }, [resp, dia.data])
+  function responder(letra: string) { const r = { ...resp, [id]: letra }; setResp(r); salvarRespostas(dia.data, r) }
+  const [verRes, setVerRes] = useState(false)
+  useEffect(() => setVerRes(false), [i])
 
   const ids = dia.questoes
   const id = ids[i]
@@ -77,8 +78,9 @@ export function QuestoesDia({ dia, materiaId, aberto, onFechar }: { dia: DiaPlan
         : !q ? <p className="text-sm text-muted">Carregando questões…</p> : (
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2 text-[12.5px] text-muted">
-            <span>Questão {i + 1} de {ids.length} · <b className="text-ink font-medium">{q.autoral ? 'Questão autoral no estilo ENEM' : `ENEM ${q.ano}, nº ${q.numero}`}</b></span>
-            <span className="num">{acertos}/{respondidas.length} certas</span>
+            <span className="flex flex-wrap items-center gap-1.5">Questão {i + 1} de {ids.length} · <b className="text-ink font-medium">{q.autoral ? 'Questão autoral no estilo ENEM' : `ENEM ${q.ano}, nº ${q.numero}`}</b>
+              {q.dif ? <Badge tom={DIF[q.dif].tom}>{DIF[q.dif].rotulo}{q.autoral ? ' (estimada)' : ''}</Badge> : <Badge>sem dado de dificuldade</Badge>}</span>
+            <span className="num whitespace-nowrap">{acertos}/{respondidas.length} certas</span>
           </div>
           <Progress valor={respondidas.length / ids.length} />
           <div className="max-h-[50vh] overflow-y-auto pr-1 text-[14px] leading-relaxed">
@@ -89,7 +91,7 @@ export function QuestoesDia({ dia, materiaId, aberto, onFechar }: { dia: DiaPlan
             {q.alternativas.map((a) => {
               const certa = a.letra === q.correta, escolhida = a.letra === marcada
               return (
-                <button key={a.letra} type="button" disabled={!!marcada} onClick={() => setResp({ ...resp, [id]: a.letra })}
+                <button key={a.letra} type="button" disabled={!!marcada} onClick={() => responder(a.letra)}
                   className={cx('flex items-start gap-2.5 rounded-lg px-3 py-2 text-left text-[13.5px] ring-1 transition',
                     !marcada && 'ring-line hover:ring-brand/50 hover:bg-brand-soft/40',
                     marcada && certa && 'ring-ok/50 bg-ok-soft', marcada && escolhida && !certa && 'ring-bad/50 bg-bad-soft', marcada && !certa && !escolhida && 'ring-line opacity-60')}>
@@ -101,12 +103,19 @@ export function QuestoesDia({ dia, materiaId, aberto, onFechar }: { dia: DiaPlan
               )
             })}
           </div>
+          {marcada && (q.autoral ? (
+            verRes ? <p className="rounded-lg bg-sunken p-3 text-[13px]"><b className="font-medium">Resolução: </b>{q.resolucao}</p>
+              : <Button variante="secundario" tamanho="sm" icone={<Lightbulb size={15} />} onClick={() => setVerRes(true)}>Ver resolução</Button>
+          ) : (
+            <a href={linkResolucao(q)} target="_blank" rel="noreferrer" className="self-start"><Button variante="secundario" tamanho="sm" icone={<ExternalLink size={15} />}>Ver resolução no YouTube</Button></a>
+          ))}
           <div className="flex items-center justify-between gap-2">
             <Button variante="fantasma" tamanho="sm" icone={<ChevronLeft size={15} />} disabled={i === 0} onClick={() => setI(i - 1)}>Anterior</Button>
             {fim && !salvo ? <Button tamanho="sm" onClick={salvar}>Salvar resultado</Button> : fim ? <Badge tom="ok">resultado salvo</Badge> : null}
             <Button variante="secundario" tamanho="sm" disabled={i === ids.length - 1} onClick={() => setI(i + 1)}>Próxima<ChevronRight size={15} /></Button>
           </div>
           {fim && !salvo && <p className="text-xs text-faint">Salvar registra a sessão com os acertos e manda as erradas para Revisões.</p>}
+          <p className="text-[11.5px] text-faint">Dificuldade: parâmetro oficial do TRI (Inep) de cada questão. Fácil, média ou difícil para quem faz o ENEM, não para quem acabou de ver a aula.</p>
         </div>
       )}
     </Modal>

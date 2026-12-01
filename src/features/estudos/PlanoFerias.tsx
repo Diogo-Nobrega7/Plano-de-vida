@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState } from 'react'
 import { ChevronDown, ExternalLink, ListChecks, Palmtree, PlayCircle, Sparkles } from 'lucide-react'
 import { QuestoesDia } from './QuestoesDia'
+import { lerRespostas, useVersaoRespostas } from './respostasPlano'
+import { FIXACAO } from '@/lib/fixacao'
 import { Badge, Button, Card, CardTitulo, Modal, cx } from '@/components/ui'
 import { useTabela } from '@/data/hooks'
 import { hojeISO, inicioSemana } from '@/lib/datas'
 import { dataBR } from '@/lib/format'
 import { DIAS_CURTOS, diaDaSemana } from '@/lib/cronograma'
-import { FIM_FERIAS, blocosFerias, diasDoPlano, metasFerias, proximoDiaDeEstudo, urlVideo, videosDoPlano, minutosDasAulas, type DiaPlano, type MateriaFerias, type Video } from '@/lib/planoFerias'
+import { ASSUNTOS, FIM_FERIAS, questoesPendentes, blocosFerias, diasDoPlano, metasFerias, proximoDiaDeEstudo, urlVideo, videosDoPlano, minutosDasAulas, type DiaPlano, type MateriaFerias, type Video } from '@/lib/planoFerias'
 
 const COR: Record<string, string> = { 'Química': '#34D399', 'Física': '#5482FF', 'Biologia': '#FB923C' }
 
@@ -22,8 +24,11 @@ export function PlanoFerias() {
   const [sel, setSel] = useState<string | null>(null)
   const topo = useRef<HTMLDivElement>(null)
   const dias = useMemo(() => diasDoPlano(), [])
+  const versao = useVersaoRespostas()
+  const pendentes = useMemo(() => questoesPendentes(dias, hoje, lerRespostas), [dias, hoje, versao]) // eslint-disable-line react-hooks/exhaustive-deps
   if (hoje > FIM_FERIAS) return null
 
+  const faltamTotal = pendentes.reduce((t, p) => t + p.faltam, 0)
   const proximo = proximoDiaDeEstudo(hoje)
   const dia = (sel && dias.find((d) => d.data === sel)) || proximo
   const rotulo = !dia ? '' : dia.data === hoje ? 'Hoje' : dia === proximo && !sel ? `Próximo: ${DIAS_CURTOS[diaDaSemana(dia.data)]} ${dataBR(dia.data).slice(0, 5)}` : `${DIAS_CURTOS[diaDaSemana(dia.data)]} ${dataBR(dia.data).slice(0, 5)}`
@@ -63,6 +68,20 @@ export function PlanoFerias() {
     <Card>
       <CardTitulo titulo="Férias · Ciências da Natureza" sub={`Uma matéria por dia, de ${dataBR('2026-12-01').slice(0, 5)} a ${dataBR(FIM_FERIAS).slice(0, 5)}`} icone={<Palmtree size={18} />}
         acao={!aplicado ? <Button tamanho="sm" icone={<Sparkles size={14} />} onClick={() => setConfirmar(true)}>Aplicar plano</Button> : videosFaltando.length ? <Button tamanho="sm" variante="secundario" onClick={adicionarVideos}>Atualizar Aulas ({videosFaltando.length} vídeos novos)</Button> : <Badge tom="ok">aplicado</Badge>} />
+
+      {pendentes.length > 0 && (
+        <div className={cx('mb-4 rounded-xl p-3.5 ring-1', diaDaSemana(hoje) === 5 ? 'bg-fire-soft ring-fire/30' : 'bg-sunken ring-line')}>
+          <p className="text-[13.5px] font-semibold">{faltamTotal} {faltamTotal === 1 ? 'questão pendente' : 'questões pendentes'} de dias anteriores{diaDaSemana(hoje) === 5 ? ' · hoje é o dia de pôr em dia' : ''}</p>
+          <p className="text-[12.5px] text-muted mt-0.5">Faça no bloco de sábado ou como aquecimento no próximo dia da mesma matéria. As respostas que você já marcou ficam salvas.</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {pendentes.map((p) => (
+              <button key={p.data} type="button" onClick={() => escolher(p.data)} className="rounded-full bg-surface px-2.5 py-1 text-[12px] ring-1 ring-line hover:ring-brand/50">
+                <span className="text-muted num">{dataBR(p.data).slice(0, 5)}</span> {p.materia}: {p.assunto} · <b className="font-semibold num">{p.faltam}/{p.total}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div ref={topo} className="scroll-mt-20">
         {dia && <DiaDetalhe key={dia.data} d={dia} rotulo={rotulo} destaque={dia.data === hoje} materiaId={idMat(dia.materia)} />}
@@ -114,6 +133,8 @@ export function DiaDetalhe({ d, rotulo, destaque, materiaId = null }: { d: DiaPl
   const [praticar, setPraticar] = useState(false)
   const principais = d.videos.filter((v) => !v.extra), extras = d.videos.filter((v) => v.extra)
   const min = minutosDasAulas(d.videos)
+  const pos = d.materia ? ASSUNTOS[d.materia].findIndex((a) => a.assunto === d.assunto) : -1
+  const fixacao = d.tipo === 'aula' && pos >= 0 ? FIXACAO[`${d.materia}|${pos}`] ?? [] : []
   return (
     <div className="rounded-xl bg-sunken p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -136,6 +157,26 @@ export function DiaDetalhe({ d, rotulo, destaque, materiaId = null }: { d: DiaPl
         <div className="mt-3">
           <p className="rotulo">{principais.length ? 'Se der tempo (aprofundamento)' : 'Escolha a revisão da área em que mais errou'}</p>
           <ul className="mt-2 flex flex-col gap-1.5">{extras.map((v) => <LinhaVideo key={v.id} v={v} />)}</ul>
+        </div>
+      )}
+      {fixacao.length > 0 && (
+        <div className="mt-4">
+          <p className="rotulo">Fixação antes do ENEM · {fixacao.length} exercícios rápidos</p>
+          <p className="text-[12px] text-faint mt-0.5">Faça no caderno e só depois abra a resposta. São o degrau entre a aula e a questão da prova.</p>
+          <ol className="mt-2 flex flex-col gap-1.5">
+            {fixacao.map((f, i) => (
+              <li key={i}>
+                <details className="group rounded-lg bg-surface px-3 py-2 ring-1 ring-line open:ring-brand/40">
+                  <summary className="flex cursor-pointer list-none items-start gap-2.5 text-[13px]">
+                    <span className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sunken text-[11px] font-semibold text-muted num">{i + 1}</span>
+                    <span className="flex-1">{f.p}</span>
+                    <span className="shrink-0 text-[12px] font-medium text-brand group-open:hidden">ver resposta</span>
+                  </summary>
+                  <p className="mt-2 pl-7 text-[13px] text-ok">{f.r}</p>
+                </details>
+              </li>
+            ))}
+          </ol>
         </div>
       )}
       {d.questoes.length > 0 && (

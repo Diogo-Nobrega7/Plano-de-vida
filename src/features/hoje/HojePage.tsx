@@ -11,7 +11,8 @@ import { idadeQueAtinge, patrimonioNecessario, simularPatrimonio } from '@/lib/f
 import { situacaoMeta } from '@/lib/carreira'
 import { vencida } from '@/lib/revisao'
 import { diaDaSemana } from '@/lib/cronograma'
-import { diaDoPlano } from '@/lib/planoFerias'
+import { diaDoPlano, diasDoPlano, questoesPendentes } from '@/lib/planoFerias'
+import { lerRespostas, useVersaoRespostas } from '@/features/estudos/respostasPlano'
 
 function idade(nasc: string | null, hoje: string): number {
   if (!nasc) return 16
@@ -39,12 +40,15 @@ export function HojePage() {
   const blocosHoje = cronograma.dados.filter((b) => b.dia === diaDaSemana(hoje))
   const blocosFeitos = blocosHoje.filter((b) => p.sessoes.some((s) => s.cronograma_id === b.id && s.data === hoje)).length
   const proximoBloco = blocosHoje.find((b) => !p.sessoes.some((s) => s.cronograma_id === b.id && s.data === hoje))
+  const versaoResp = useVersaoRespostas()
+  const pendentesPlano = useMemo(() => questoesPendentes(diasDoPlano(), hoje, lerRespostas).reduce((t, p) => t + p.faltam, 0), [hoje, versaoResp])
   const plano = diaDoPlano(hoje)
   const planoHoje = plano && plano.tipo !== 'livre' && plano.tipo !== 'folga' ? plano : undefined
   const tarefas = [
     blocosHoje.length
       ? { feito: blocosFeitos === blocosHoje.length, texto: `Cronograma: ${blocosFeitos} de ${blocosHoje.length} blocos`, detalhe: proximoBloco ? `Próximo às ${proximoBloco.inicio}${proximoBloco.materia_id && nomeMateria.get(proximoBloco.materia_id) ? ` · ${nomeMateria.get(proximoBloco.materia_id)}` : ''}` : 'Tudo concluído', href: link('estudos', 'cronograma'), icone: <CalendarDays size={16} /> }
       : { feito: estudouHoje, texto: 'Fazer uma sessão de foco', detalhe: 'Pomodoro de 25 min', href: link('estudos', 'foco'), icone: <Timer size={16} /> },
+    ...(pendentesPlano ? [{ feito: false, texto: `${pendentesPlano} ${pendentesPlano === 1 ? 'questão pendente' : 'questões pendentes'} do plano`, detalhe: diaDaSemana(hoje) === 5 ? 'Sábado é o dia de pôr em dia' : 'De dias anteriores · faça no sábado ou como aquecimento', href: link('estudos', 'cronograma'), icone: <BookMarked size={16} /> }] : []),
     vencidas.length
       ? { feito: false, texto: `Revisar ${vencidas.length} ${vencidas.length === 1 ? 'cartão vencido' : 'cartões vencidos'}`, detalhe: 'Erros e flashcards', href: link('estudos', 'revisoes'), icone: <RotateCcw size={16} /> }
       : { feito: p.revisoes.length > 0, texto: 'Revisões em dia', detalhe: 'Cadastre os erros das questões', href: link('estudos', 'revisoes'), icone: <RotateCcw size={16} /> },

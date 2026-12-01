@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { minutosDasAulas, ASSUNTOS, FIM_FERIAS, INICIO_FERIAS, PROVAS_FERIAS, blocosFerias, diaDoPlano, diasDoPlano, metasFerias, proximoDiaDeEstudo, videosDoPlano } from './planoFerias'
+import { questoesPendentes, minutosDasAulas, ASSUNTOS, FIM_FERIAS, INICIO_FERIAS, PROVAS_FERIAS, blocosFerias, diaDoPlano, diasDoPlano, metasFerias, proximoDiaDeEstudo, videosDoPlano } from './planoFerias'
 import { diaDaSemana, conflita } from './cronograma'
+import { FIXACAO } from './fixacao'
 import bancoJson from '../../public/questoes-natureza.json'
 
 describe('plano de férias de Natureza', () => {
@@ -87,5 +88,20 @@ describe('plano de férias de Natureza', () => {
       expect(minutosDasAulas(a.videos)).toBeLessThanOrEqual(110)
     }
     expect(minutosDasAulas([{ titulo: '', canal: '', id: 'x', dur: '1:02:30' }, { titulo: '', canal: '', id: 'y', dur: '10:00', extra: true }])).toBe(63)
+  })
+
+  it('questões pendentes: só dias passados com questões sem resposta', () => {
+    const d1 = diaDoPlano('2026-12-01')!
+    const respostas = (data: string) => (data === '2026-12-02' ? Object.fromEntries(diaDoPlano(data)!.questoes.map((q) => [q, 'A'])) : data === '2026-12-01' ? { [d1.questoes[0]]: 'B' } : {})
+    const p = questoesPendentes(dias, '2026-12-04', respostas)
+    expect(p.map((x) => x.data)).toEqual(['2026-12-01', '2026-12-03'])
+    expect(p[0].faltam).toBe(d1.questoes.length - 1)
+    expect(questoesPendentes(dias, '2026-12-01', () => ({}))).toEqual([])
+  })
+
+  it('todo assunto de aula (menos revisão) tem 3 exercícios de fixação', () => {
+    for (const [mat, lista] of Object.entries(ASSUNTOS)) lista.forEach((a, i) => {
+      if (!a.assunto.startsWith('Revisão')) expect(FIXACAO[`${mat}|${i}`]?.length).toBe(3)
+    })
   })
 })
