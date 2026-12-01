@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ASSUNTOS, FIM_FERIAS, INICIO_FERIAS, PROVAS_FERIAS, blocosFerias, diaDoPlano, diasDoPlano, metasFerias, proximoDiaDeEstudo, videosDoPlano } from './planoFerias'
+import { minutosDasAulas, ASSUNTOS, FIM_FERIAS, INICIO_FERIAS, PROVAS_FERIAS, blocosFerias, diaDoPlano, diasDoPlano, metasFerias, proximoDiaDeEstudo, videosDoPlano } from './planoFerias'
 import { diaDaSemana, conflita } from './cronograma'
 import bancoJson from '../../public/questoes-natureza.json'
 
@@ -78,5 +78,14 @@ describe('plano de férias de Natureza', () => {
       expect(d.questoes.length).toBeGreaterThanOrEqual(10)
       for (const q of d.questoes) expect(banco[q]?.correta).toMatch(/^[A-E]$/)
     }
+  })
+
+  it('cada assunto tem uma sequência de pelo menos 2 aulas principais (exceto revisão)', () => {
+    for (const lista of Object.values(ASSUNTOS)) for (const a of lista) {
+      if (a.assunto.startsWith('Revisão')) continue
+      expect(a.videos.filter((v) => !v.extra).length).toBeGreaterThanOrEqual(2)
+      expect(minutosDasAulas(a.videos)).toBeLessThanOrEqual(110)
+    }
+    expect(minutosDasAulas([{ titulo: '', canal: '', id: 'x', dur: '1:02:30' }, { titulo: '', canal: '', id: 'y', dur: '10:00', extra: true }])).toBe(63)
   })
 })

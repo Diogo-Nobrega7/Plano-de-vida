@@ -4,9 +4,9 @@ import { QuestoesDia } from './QuestoesDia'
 import { Badge, Button, Card, CardTitulo, Modal, cx } from '@/components/ui'
 import { useTabela } from '@/data/hooks'
 import { hojeISO, inicioSemana } from '@/lib/datas'
-import { dataBR, numero } from '@/lib/format'
+import { dataBR } from '@/lib/format'
 import { DIAS_CURTOS, diaDaSemana } from '@/lib/cronograma'
-import { FIM_FERIAS, blocosFerias, diasDoPlano, metasFerias, proximoDiaDeEstudo, urlVideo, videosDoPlano, type DiaPlano, type MateriaFerias } from '@/lib/planoFerias'
+import { FIM_FERIAS, blocosFerias, diasDoPlano, metasFerias, proximoDiaDeEstudo, urlVideo, videosDoPlano, minutosDasAulas, type DiaPlano, type MateriaFerias, type Video } from '@/lib/planoFerias'
 
 const COR: Record<string, string> = { 'Química': '#34D399', 'Física': '#5482FF', 'Biologia': '#FB923C' }
 
@@ -29,9 +29,14 @@ export function PlanoFerias() {
   const rotulo = !dia ? '' : dia.data === hoje ? 'Hoje' : dia === proximo && !sel ? `Próximo: ${DIAS_CURTOS[diaDaSemana(dia.data)]} ${dataBR(dia.data).slice(0, 5)}` : `${DIAS_CURTOS[diaDaSemana(dia.data)]} ${dataBR(dia.data).slice(0, 5)}`
   const idMat = (m: MateriaFerias | null) => (m ? materias.dados.find((x) => x.nome === m)?.id ?? null : null)
   const urlsAulas = new Set(aulas.dados.map((a) => a.url))
-  const videosFaltando = videosDoPlano().filter((x) => !urlsAulas.has(urlVideo(x.video)) && idMat(x.materia))
+  const doPlano = videosDoPlano()
+  const videosFaltando = doPlano.filter((x) => !urlsAulas.has(urlVideo(x.video)) && idMat(x.materia))
+  // Vídeos de versões antigas do plano que você ainda não assistiu: saem da lista quando ela é atualizada.
+  const assuntosPlano = new Set(doPlano.map((x) => x.assunto)), urlsPlano = new Set(doPlano.map((x) => urlVideo(x.video)))
+  const antigos = aulas.dados.filter((a) => !a.assistida && a.conteudo && assuntosPlano.has(a.conteudo) && !urlsPlano.has(a.url))
   const escolher = (data: string) => { setSel(data === proximo?.data ? null : data); topo.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
   async function adicionarVideos() {
+    if (antigos.length) await aulas.remover(antigos.map((a) => a.id), `${antigos.length} vídeos antigos do plano saíram de Aulas`)
     await aulas.inserir(videosFaltando.map((x) => ({ materia_id: idMat(x.materia)!, conteudo: x.assunto, titulo: x.video.titulo, url: urlVideo(x.video), canal: x.video.canal, assistida: false, assistida_em: null, notas: null })), `${videosFaltando.length} vídeos novos em Aulas`)
   }
   const aplicado = blocos.dados.some((b) => b.titulo?.endsWith(': aula + exercícios'))
@@ -57,7 +62,7 @@ export function PlanoFerias() {
   return (
     <Card>
       <CardTitulo titulo="Férias · Ciências da Natureza" sub={`Uma matéria por dia, de ${dataBR('2026-12-01').slice(0, 5)} a ${dataBR(FIM_FERIAS).slice(0, 5)}`} icone={<Palmtree size={18} />}
-        acao={!aplicado ? <Button tamanho="sm" icone={<Sparkles size={14} />} onClick={() => setConfirmar(true)}>Aplicar plano</Button> : videosFaltando.length ? <Button tamanho="sm" variante="secundario" onClick={adicionarVideos}>Adicionar {videosFaltando.length} vídeos novos às Aulas</Button> : <Badge tom="ok">aplicado</Badge>} />
+        acao={!aplicado ? <Button tamanho="sm" icone={<Sparkles size={14} />} onClick={() => setConfirmar(true)}>Aplicar plano</Button> : videosFaltando.length ? <Button tamanho="sm" variante="secundario" onClick={adicionarVideos}>Atualizar Aulas ({videosFaltando.length} vídeos novos)</Button> : <Badge tom="ok">aplicado</Badge>} />
 
       <div ref={topo} className="scroll-mt-20">
         {dia && <DiaDetalhe key={dia.data} d={dia} rotulo={rotulo} destaque={dia.data === hoje} materiaId={idMat(dia.materia)} />}
@@ -107,6 +112,8 @@ export function PlanoFerias() {
 
 export function DiaDetalhe({ d, rotulo, destaque, materiaId = null }: { d: DiaPlano; rotulo: string; destaque: boolean; materiaId?: string | null }) {
   const [praticar, setPraticar] = useState(false)
+  const principais = d.videos.filter((v) => !v.extra), extras = d.videos.filter((v) => v.extra)
+  const min = minutosDasAulas(d.videos)
   return (
     <div className="rounded-xl bg-sunken p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -118,21 +125,18 @@ export function DiaDetalhe({ d, rotulo, destaque, materiaId = null }: { d: DiaPl
         <div><dt className="rotulo">{d.tipo === 'aula' ? 'Bloco 1 · 9h–10h30' : 'Bloco 1'}</dt><dd className="text-muted mt-0.5">{d.bloco1}</dd></div>
         {d.bloco2 && <div><dt className="rotulo">{d.tipo === 'aula' ? `Bloco 2 · 10h45–${d.materia === 'Biologia' ? '11h15' : '11h30'}` : 'Bloco 2'}</dt><dd className="text-muted mt-0.5">{d.bloco2}</dd></div>}
       </dl>
-      {d.videos.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1.5">
-          {d.videos.map((v) => (
-            <li key={v.id}>
-              <a href={urlVideo(v)} target="_blank" rel="noreferrer" className="group flex items-start gap-2 rounded-lg bg-surface px-3 py-2 ring-1 ring-line hover:ring-brand/40">
-                <PlayCircle size={17} className="mt-0.5 shrink-0 text-bad" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-medium group-hover:text-brand">{v.titulo}</span>
-                  <span className="block text-[12px] text-muted">{v.canal}{v.views ? ` · ${numero(v.views)} visualizações` : ''}</span>
-                </span>
-                <ExternalLink size={13} className="mt-1 shrink-0 text-faint" />
-              </a>
-            </li>
-          ))}
-        </ul>
+      {principais.length > 0 && (
+        <div className="mt-4">
+          <p className="rotulo">Sequência do dia · {principais.length} {principais.length === 1 ? 'aula' : 'aulas'}{min ? ` · ${min} min` : ''}</p>
+          {min > 80 && <p className="text-[12px] text-faint mt-0.5">Passa de 1h20: assista em 1,25x para caber no bloco 1, ou termine no começo do bloco 2.</p>}
+          <ol className="mt-2 flex flex-col gap-1.5">{principais.map((v, i) => <LinhaVideo key={v.id} v={v} n={i + 1} />)}</ol>
+        </div>
+      )}
+      {extras.length > 0 && (
+        <div className="mt-3">
+          <p className="rotulo">{principais.length ? 'Se der tempo (aprofundamento)' : 'Escolha a revisão da área em que mais errou'}</p>
+          <ul className="mt-2 flex flex-col gap-1.5">{extras.map((v) => <LinhaVideo key={v.id} v={v} />)}</ul>
+        </div>
       )}
       {d.questoes.length > 0 && (
         <>
@@ -141,5 +145,20 @@ export function DiaDetalhe({ d, rotulo, destaque, materiaId = null }: { d: DiaPl
         </>
       )}
     </div>
+  )
+}
+
+function LinhaVideo({ v, n }: { v: Video; n?: number }) {
+  return (
+    <li>
+      <a href={urlVideo(v)} target="_blank" rel="noreferrer" className={cx('group flex items-start gap-2.5 rounded-lg px-3 py-2 ring-1 ring-line hover:ring-brand/40', n ? 'bg-surface' : 'bg-surface/60')}>
+        {n ? <span className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-soft text-[11px] font-semibold text-brand num">{n}</span> : <PlayCircle size={17} className="mt-0.5 shrink-0 text-faint" />}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-medium group-hover:text-brand">{v.titulo}</span>
+          <span className="block text-[12px] text-muted">{[v.canal, v.dur, v.vis && `${v.vis} de visualizações`].filter(Boolean).join(' · ')}</span>
+        </span>
+        <ExternalLink size={13} className="mt-1 shrink-0 text-faint" />
+      </a>
+    </li>
   )
 }
