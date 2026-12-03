@@ -6,6 +6,7 @@ import { useAdiado, useTabela } from '@/data/hooks'
 import { usePerfil } from '@/app/PerfilContext'
 import { diasEntre, hojeISO } from '@/lib/datas'
 import { brl, brlCurto } from '@/lib/format'
+import { NOME_CENARIO_DERM, cenarioDermatologista } from '@/lib/vidaDermatologista'
 import { idadeQueAtinge, patrimonioNecessario, realParaNominal, simularPatrimonio, type Fase } from '@/lib/financas'
 
 const CORES = ['#94A3B8', '#5482FF', '#38BDF8', '#A78BFA', '#34D399']
@@ -31,7 +32,7 @@ export function LiberdadePage() {
   const meta = patrimonioNecessario(perfil.renda_desejada, perfil.taxa_saque)
   const ajustar = (v: number, aos: number) => (nominal === 'nominal' ? realParaNominal(v, perfil.inflacao, aos - idade) : v)
 
-  const series = useMemo(() => cenarios.dados.map((c) => ({ c, pts: simularPatrimonio(c.fases, c.taxa_real, idade, inicial) })), [cenarios.dados, idade, inicial])
+  const series = useMemo(() => cenarios.dados.map((c) => ({ c, pts: simularPatrimonio(c.fases, c.taxa_real, idade, inicial, 85) })), [cenarios.dados, idade, inicial])
   const dados = useMemo(() => {
     const idades = series[0]?.pts.map((p) => p[0]) ?? []
     return idades.map((ida, k) => ({ idade: Math.round(ida), Meta: ajustar(meta, ida), ...Object.fromEntries(series.map((s) => [s.c.nome, ajustar(s.pts[k][1], ida)])) }))
@@ -50,7 +51,7 @@ export function LiberdadePage() {
           <p className="titulo text-5xl mt-1">{brlCurto(meta)}</p>
           <p className="text-white/80 mt-2">{brl(perfil.renda_desejada)}/mês × 12 ÷ {Math.round(perfil.taxa_saque * 100)}% de saque ao ano. Hoje você tem {brl(inicial)}.</p>
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className={cx('grid gap-2', series.length > 3 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
           {series.map(({ c, pts }) => {
             const ida = idadeQueAtinge(pts, meta)
             return (
@@ -87,6 +88,9 @@ export function LiberdadePage() {
           <CardTitulo titulo="Fases da vida" sub="Escolha um cenário para editar renda e aportes de cada fase" />
           <div className="flex flex-wrap gap-2 mb-4">
             {cenarios.dados.map((c) => <Button key={c.id} tamanho="sm" variante={editando === c.id ? 'primario' : 'secundario'} onClick={() => abrir(c.id)}>{c.nome}</Button>)}
+            {!cenarios.dados.some((c) => c.nome === NOME_CENARIO_DERM) && (
+              <Button tamanho="sm" variante="fantasma" icone={<Plus size={14} />} onClick={() => cenarios.inserir(cenarioDermatologista(cenarios.dados.length + 1), 'Simulação do dermatologista adicionada')}>Simulação: dermatologista até a aposentadoria</Button>
+            )}
           </div>
           {editando ? (
             <div className="flex flex-col gap-3">
@@ -118,7 +122,7 @@ export function LiberdadePage() {
               </div>
               {fases.some((f) => f.fim <= f.inicio) && <p className="text-sm text-bad font-semibold">Em toda fase, "Até" precisa ser maior que "De".</p>}
             </div>
-          ) : <p className="text-sm text-muted">Depois da última fase, o último aporte continua valendo.</p>}
+          ) : <p className="text-sm text-muted">Depois da última fase, o último aporte continua valendo. Aporte negativo é saque: use na fase de aposentadoria.</p>}
         </Card>
         <Card>
           <CardTitulo titulo="Premissas" />

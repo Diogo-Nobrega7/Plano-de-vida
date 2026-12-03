@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Building2, Lightbulb, Scale, Trophy } from 'lucide-react'
-import { Badge, Cabecalho, Campo, Card, CardTitulo, NumberInput, cx } from '@/components/ui'
+import { Badge, Button, Cabecalho, Campo, Card, CardTitulo, NumberInput, cx } from '@/components/ui'
+import { CLINICA_DERM_34 } from '@/lib/vidaDermatologista'
 import { compararRegimes, proLaboreParaFatorR, simples, type EntradaClinica } from '@/lib/clinica'
 import { salarioLiquido } from '@/lib/impostos'
 import { brl, pct } from '@/lib/format'
@@ -29,7 +30,7 @@ export function ClinicaPage() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[340px_1fr] items-start">
         <Card>
-          <CardTitulo titulo="Sua clínica" icone={<Building2 />} />
+          <CardTitulo titulo="Sua clínica" icone={<Building2 />} acao={<Button tamanho="sm" variante="secundario" onClick={() => setE(CLINICA_DERM_34)}>Dermatologista aos 34</Button>} />
           <div className="grid grid-cols-2 gap-3.5">
             <Campo rotulo="Faturamento mensal" className="col-span-2">{(id) => <NumberInput id={id} min={0} step={5000} value={e.faturamento} onValor={(v) => muda('faturamento', v)} />}</Campo>
             <input aria-label="Ajustar faturamento" type="range" min={10000} max={400000} step={5000} value={e.faturamento} onChange={(x) => muda('faturamento', Number(x.target.value))} className="col-span-2" />
