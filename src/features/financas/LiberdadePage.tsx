@@ -6,7 +6,7 @@ import { useAdiado, useTabela } from '@/data/hooks'
 import { usePerfil } from '@/app/PerfilContext'
 import { diasEntre, hojeISO } from '@/lib/datas'
 import { brl, brlCurto } from '@/lib/format'
-import { NOME_CENARIO_DERM, cenarioDermatologista } from '@/lib/vidaDermatologista'
+import { NOME_CENARIO_DERM, cenarioDermatologista, fasesDerm } from '@/lib/vidaDermatologista'
 import { idadeQueAtinge, patrimonioNecessario, realParaNominal, simularPatrimonio, type Fase } from '@/lib/financas'
 
 const CORES = ['#94A3B8', '#5482FF', '#38BDF8', '#A78BFA', '#34D399']
@@ -88,6 +88,10 @@ export function LiberdadePage() {
           <CardTitulo titulo="Fases da vida" sub="Escolha um cenário para editar renda e aportes de cada fase" />
           <div className="flex flex-wrap gap-2 mb-4">
             {cenarios.dados.map((c) => <Button key={c.id} tamanho="sm" variante={editando === c.id ? 'primario' : 'secundario'} onClick={() => abrir(c.id)}>{c.nome}</Button>)}
+            {(() => { const d = cenarios.dados.find((c) => c.nome === NOME_CENARIO_DERM); const nova = fasesDerm()
+              return d && JSON.stringify(d.fases) !== JSON.stringify(nova)
+                ? <Button tamanho="sm" variante="fantasma" onClick={() => cenarios.atualizar(d.id, { fases: nova, descricao: cenarioDermatologista().descricao }, 'Simulação do dermatologista atualizada')}>Atualizar a simulação do dermatologista</Button>
+                : null })()}
             {!cenarios.dados.some((c) => c.nome === NOME_CENARIO_DERM) && (
               <Button tamanho="sm" variante="fantasma" icone={<Plus size={14} />} onClick={() => cenarios.inserir(cenarioDermatologista(cenarios.dados.length + 1), 'Simulação do dermatologista adicionada')}>Simulação: dermatologista até a aposentadoria</Button>
             )}
